@@ -1,0 +1,79 @@
+{% from "_komponen.html" import avatar %}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}Anitopia{% endblock %}</title>
+  {% set deskripsi = "Katalog dan rekomendasi anime dari data MyAnimeList. Pilih anime favorit, genre, dan suasana cerita, lalu dapatkan 5 rekomendasi." %}
+  {% set situs = alamat_situs(request) %}
+  <meta name="description" content="{{ deskripsi }}">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11131c" media="(prefers-color-scheme: dark)">
+  {# Kartu preview saat link dibagikan di WhatsApp, Discord, LinkedIn. Gambar harus URL absolut. #}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Anitopia">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="{{ self.judul() }}">
+  <meta property="og:description" content="{{ deskripsi }}">
+  <meta property="og:url" content="{{ situs }}{{ request.url.path }}">
+  <meta property="og:image" content="{{ situs }}/static/img/og-anitopia.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anitopia, 5 rekomendasi anime dari 3.581 judul MyAnimeList">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://cdn.myanimelist.net">
+  <link rel="preload" href="/static/fonts/overpass-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/dela-gothic-one-subset.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) document.documentElement.classList.add("gerak")</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%23fff' stroke='%23ff6a3d' stroke-width='8'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="lewati" href="#isi">Lewati ke konten</a>
+  <header class="atas">
+    <div class="wadah atas__isi">
+      <a class="logo" href="/">Anitopia <span lang="ja">アニトピア</span></a>
+      <button class="tombol tombol--kedua tombol--kecil tombol-menu" type="button" aria-expanded="false" aria-controls="navigasi">Menu</button>
+      <nav class="navigasi" id="navigasi" aria-label="Utama">
+        <ul>
+          {% for url, nama, kode in [("/", "Home", "home"), ("/catalog", "Katalog", "catalog"), ("/predict", "Rekomendasi", "predict"), ("/contact", "Contact Us", "contact")] %}
+          <li><a href="{{ url }}"{% if halaman == kode %} aria-current="page"{% endif %}>{{ nama }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="isi">
+    {% block isi %}{% endblock %}
+  </main>
+
+  <footer class="kaki">
+    <div class="wadah kaki__isi">
+      <p class="kaki__pendiri">
+        Co-founded by
+        <span class="pendiri">{{ avatar("skuvis") }}skuvis</span>
+        &amp;
+        <span class="pendiri">{{ avatar("txc") }}txc</span>
+      </p>
+      <div class="kaki__info">
+        <p>Data anime dari MyAnimeList, lewat Kaggle Anime Dataset 2023 dan Jikan API. Poster milik pemegang hak masing-masing.</p>
+        <p>{{ MATA_KULIAH }}, {{ UJIAN }}</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="modal" id="detail" aria-labelledby="detail-judul">
+    <button class="modal__tutup" type="button" data-tutup aria-label="Tutup">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <div id="detail-isi"></div>
+  </dialog>
+
+  <script src="/static/js/main.js" defer></script>
+  {% block skrip %}{% endblock %}
+</body>
+</html>

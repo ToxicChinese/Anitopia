@@ -1,0 +1,24 @@
+{# Potongan tampilan yang dipakai berulang #}
+
+{% macro avatar(u, ukuran="") -%}
+<span class="avatar{% if ukuran %} avatar--{{ ukuran }}{% endif %}" aria-hidden="true">
+  {%- if ada_foto(u) %}<img src="/static/img/founders/{{ u }}.jpg" alt="" loading="lazy">{% else %}{{ u[0] }}{% endif -%}
+</span>
+{%- endmacro %}
+
+{% macro titik(era) -%}
+{% if era %}<span class="titik" data-era="{{ era }}" aria-hidden="true"></span>{% endif %}
+{%- endmacro %}
+
+{% macro kartu(a, segera=false) -%}
+<button class="kartu" type="button" data-id="{{ a.id }}">
+  <span class="poster">
+    {% if a.poster %}<img src="{{ a.poster }}" alt="" width="225" height="320" loading="{{ 'eager' if segera else 'lazy' }}" onerror="this.remove()">{% endif %}
+  </span>
+  <span class="kartu__judul">{{ a.judul_en or a.judul }}</span>
+  <span class="kartu__meta">
+    {{ titik(a.era) }}<span>{{ a.tahun }}</span><span>{{ a.tipe }}</span>
+    {% if a.skor %}<span class="skor" title="Skor MyAnimeList">{{ a.skor|desimal }}</span>{% endif %}
+  </span>
+</button>
+{%- endmacro %}

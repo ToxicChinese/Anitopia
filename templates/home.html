@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import kartu, titik %}
+{% block judul %}Anitopia, katalog dan rekomendasi anime{% endblock %}
+
+{% block isi %}
+{% set rek = metrik.rekomendasi %}
+{% set ps = metrik.prediksi_skor %}
+
+<section class="hero">
+  <div class="wadah hero__isi">
+    <div class="hero__teks masuk">
+      <h1 class="judul-besar">Mau nonton anime apa malam ini?</h1>
+      <p class="pengantar">Anitopia memilih 5 anime dari {{ stat.jumlah_anime|angka }} judul MyAnimeList, berdasarkan anime favoritmu, genre, dan suasana cerita yang kamu cari. Setiap hasil tersimpan, jadi bisa dibuka lagi nanti.</p>
+      <div class="hero__aksi">
+        <a class="tombol tombol--utama" href="/predict">Cari rekomendasi</a>
+        <a class="tombol tombol--kedua" href="/catalog">Jelajahi katalog</a>
+      </div>
+    </div>
+    <div class="dinding masuk masuk-2" aria-label="Anime dengan anggota terbanyak di katalog">
+      {% for kolom in poster|batch(3) %}
+      {% set k = loop.index %}
+      <div class="dinding__kolom">
+        {% for a in kolom %}
+        <button class="kartu" type="button" data-id="{{ a.id }}" aria-label="{{ a.judul_en or a.judul }}">
+          {# poster teratas kolom 1 dan 2 paling dulu terlihat, jadi diminta lebih dulu (maksimal 2 gambar) #}
+          <span class="poster"><img src="{{ a.poster }}" alt="" width="225" height="320"{% if loop.first and k <= 2 %} fetchpriority="high"{% endif %} onerror="this.remove()"></span>
+        </button>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bagian" aria-labelledby="judul-era">
+  <div class="wadah">
+    <header class="bagian__kepala" data-muncul>
+      <h2 class="judul-bagian" id="judul-era">Populer pada masanya</h2>
+      <p class="pengantar">Anime dengan anggota MyAnimeList terbanyak di tiap dekade. Gulir untuk pindah stasiun.</p>
+    </header>
+    <div class="jalur">
+      <div class="jalur__papan" aria-hidden="true">
+        {% set e0 = ERA[0] %}
+        <div class="papan" id="papan" data-era="{{ e0 }}">
+          <div class="papan__garis"><span data-papan="garis">{{ NAMA_ERA[e0] }}</span><span data-papan="urut">1 / {{ ERA|length }}</span></div>
+          <div class="papan__badan">
+            <p class="papan__jp" lang="ja" data-papan="jp">{{ e0[:4] }}年代</p>
+            <p class="papan__nama" data-papan="nama">{{ e0 }}</p>
+            <p class="papan__jumlah" data-papan="jumlah">{{ stat.per_era[e0]|angka }} anime</p>
+          </div>
+          <div class="papan__arah"><span data-papan="sebelum">Awal jalur</span><span data-papan="sesudah">{{ ERA[1] }} &rarr;</span></div>
+        </div>
+      </div>
+      <div>
+        {% for e in ERA %}
+        <section class="stasiun" data-era="{{ e }}" data-nama="{{ NAMA_ERA[e] }}" data-jumlah="{{ stat.per_era[e]|angka }}" aria-labelledby="era-{{ e }}">
+          <div class="stasiun__kepala">
+            {{ titik(e) }}
+            <h3 class="judul-kecil" id="era-{{ e }}">{{ e }}, {{ NAMA_ERA[e]|lower }}</h3>
+            <span class="keterangan">{{ stat.per_era[e]|angka }} anime di katalog</span>
+          </div>
+          <div class="kisi" data-muncul-anak>
+            {% for a in per_era[e] %}{{ kartu(a) }}{% endfor %}
+          </div>
+        </section>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bagian" aria-labelledby="judul-trending">
+  <div class="wadah">
+    <header class="bagian__kepala" data-muncul>
+      <h2 class="judul-bagian" id="judul-trending">Trending hari ini</h2>
+      <p class="pengantar">Anime yang sedang tayang dengan peringkat tertinggi di MyAnimeList, diambil langsung dari Jikan API.</p>
+      <span class="sumber-data" id="sumber-trending">Memuat data</span>
+    </header>
+    <div class="rel" id="trending" data-muncul-anak aria-busy="true"></div>
+  </div>
+</section>
+
+<section class="bagian" aria-labelledby="judul-tujuan">
+  <div class="wadah tujuan">
+    <div>
+      <h2 class="judul-bagian" id="judul-tujuan" data-muncul>Kenapa Anitopia dibuat</h2>
+      <div class="prosa" style="margin-top: 20px" data-muncul>
+        <p>Dataset MyAnimeList yang kami pakai berisi {{ stat.baris_sumber|angka }} judul sampai 2023, dan setiap musim ada judul baru. Memilih tontonan dari daftar sepanjang itu melelahkan, dan skor rata-rata saja tidak menjawab apakah sebuah anime cocok dengan selera kita.</p>
+        <p>Anitopia membantu penonton menemukan tontonan berikutnya lewat dua jalan: menjelajah katalog yang bisa disaring, atau meminta rekomendasi dari model AI yang membandingkan genre, studio, dan sinopsis.</p>
+      </div>
+    </div>
+    <ul class="daftar-fitur" data-muncul-anak>
+      <li><a href="/catalog">Katalog</a>Saring berdasarkan genre, tahun, dan era, lalu urutkan menurut skor, jumlah favorit, atau jumlah anggota</li>
+      <li><a href="/predict">Rekomendasi</a>Masukkan anime favorit, genre, dan kata kunci suasana. Model memberi 5 judul beserta alasannya</li>
+      <li><a href="/predict#riwayat">Riwayat</a>Setiap hasil rekomendasi tersimpan di PostgreSQL, bisa dibuka lagi atau dihapus</li>
+      <li><a href="/catalog?tab=trending">Trending hari ini</a>Anime yang sedang tayang, diambil langsung dari Jikan API</li>
+    </ul>
+  </div>
+</section>
+
+<section class="bagian" aria-labelledby="judul-dataset">
+  <div class="wadah">
+    <header class="bagian__kepala" data-muncul>
+      <h2 class="judul-bagian" id="judul-dataset">Dataset</h2>
+      <p class="pengantar">Kaggle Anime Dataset 2023 (dbdmobile), hasil pengambilan data MyAnimeList lewat Jikan API. Dari {{ stat.baris_sumber|angka }} baris dan {{ stat.jumlah_kolom_asli }} kolom, {{ stat.jumlah_anime|angka }} anime lolos penyaringan.</p>
+    </header>
+
+    <dl class="angka" data-muncul>
+      <div><dt>Anime di katalog</dt><dd data-hitung="{{ stat.jumlah_anime }}">{{ stat.jumlah_anime|angka }}</dd></div>
+      <div><dt>Tahun rilis</dt><dd>{{ stat.rentang_tahun[0] }}–{{ stat.rentang_tahun[1] }}</dd></div>
+      <div><dt>Punya skor MAL</dt><dd data-hitung="{{ stat.punya_skor }}">{{ stat.punya_skor|angka }}</dd></div>
+      <div><dt>Rata-rata skor</dt><dd data-hitung="{{ stat.skor_rata }}" data-desimal="2">{{ stat.skor_rata|desimal }}</dd></div>
+    </dl>
+
+    <div class="dua-kolom" data-muncul-anak>
+      <figure class="panel">
+        <figcaption class="panel__judul">Jumlah anime per tahun rilis</figcaption>
+        <p class="keterangan">Warna batang mengikuti jalur era. Tahun 2024 hanya berisi anime yang sudah diumumkan saat data diambil.</p>
+        <div class="grafik"><canvas id="grafik-tahun" role="img" aria-label="Grafik batang jumlah anime per tahun dari {{ stat.rentang_tahun[0] }} sampai {{ stat.rentang_tahun[1] }}"></canvas></div>
+        <div class="legenda">
+          {% for e in ERA %}<span>{{ titik(e) }}{{ e }}: {{ stat.per_era[e]|angka }}</span>{% endfor %}
+        </div>
+      </figure>
+      <div class="panel">
+        <p class="panel__judul">Genre terbanyak</p>
+        <p class="keterangan">Satu anime bisa punya beberapa genre</p>
+        {% set maks = stat.genre_teratas.values()|max %}
+        <ul class="batang">
+          {% for g, n in stat.genre_teratas.items() %}
+          <li><span>{{ g }}</span><span class="batang__nilai">{{ n|angka }}</span><span class="batang__jalur"><span class="batang__isi" style="width: {{ (n / maks * 100)|round(1) }}%"></span></span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="dua-kolom" data-muncul-anak>
+      <div class="panel">
+        <p class="panel__judul">Preprocessing</p>
+        <ul class="prapros">
+          <li>Hapus duplikat anime_id dan ubah nilai "UNKNOWN" menjadi kosong</li>
+          <li>Buang konten dewasa: genre Hentai dan Erotica, rating Rx</li>
+          <li>Ambil tipe TV, Movie, ONA, OVA yang rilis tahun 1990 ke atas dan punya minimal 25.000 anggota</li>
+          <li>Ekstrak tahun dan musim dari kolom Premiered dan Aired, lalu kelompokkan ke empat era</li>
+          <li>Bersihkan sinopsis dari tag HTML dan catatan sumber MyAnimeList</li>
+          <li>Gabungkan fitur teks: genre 3 kali, studio 2 kali, sinopsis 1 kali</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <p class="panel__judul">Kolom yang dipakai</p>
+        <p class="keterangan" style="margin-top: 12px">{{ stat.kolom_dipakai|join(", ") }}</p>
+        <p class="panel__judul" style="margin-top: 20px">Tipe</p>
+        <p class="keterangan">{% for t, n in stat.tipe.items() %}{{ t }} {{ n|angka }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bagian" aria-labelledby="judul-model">
+  <div class="wadah">
+    <header class="bagian__kepala" data-muncul>
+      <h2 class="judul-bagian" id="judul-model">Cara kerja model AI</h2>
+      <p class="pengantar">Dua model dilatih dengan scikit-learn lewat script <code>ml/train_model.py</code>. Parameter hasil training disimpan ke file .joblib, lalu dijalankan website dengan numpy setiap ada permintaan.</p>
+    </header>
+
+    <ol class="langkah" data-muncul>
+      <li><strong>Preprocessing</strong><span>Bersihkan dan saring {{ stat.baris_sumber|angka }} baris</span></li>
+      <li><strong>Fitur</strong><span>TF-IDF 3.000 kata dan frasa, bobot genre 3 kali</span></li>
+      <li><strong>Split</strong><span>{{ metrik.split.latih|angka }} data latih, {{ metrik.split.uji|angka }} data uji</span></li>
+      <li><strong>Training</strong><span>Recommender dan dua model regresi</span></li>
+      <li><strong>Evaluasi</strong><span>Precision@5, hit rate, ILD, MAE, RMSE, R²</span></li>
+      <li><strong>Simpan</strong><span>recommender.joblib dan score_predictor.joblib</span></li>
+    </ol>
+
+    <div class="model" data-muncul-anak>
+      <article class="panel">
+        <h3>Model 1: rekomendasi content-based</h3>
+        <div class="prosa">
+          <p>Setiap anime diubah menjadi vektor TF-IDF dari genre, studio, dan sinopsisnya. Permintaanmu diubah dengan cara yang sama: 60% vektor anime favorit ditambah 40% vektor genre dan kata kunci. Kemiripan diukur dengan cosine similarity.</p>
+          <p>Dari 30 anime teratas, 5 dipilih dengan Maximal Marginal Relevance (MMR, λ {{ rek.lambda_mmr|desimal(1) }}): setiap langkah mengambil anime yang relevan tapi tidak terlalu mirip dengan yang sudah terpilih, satu judul per waralaba. Hasilnya tidak berisi lima anime yang ceritanya hampir sama.</p>
+          <p>Persen kecocokan adalah posisi nilai cosine itu dibanding hasil 5 teratas yang biasa muncul untuk jenis permintaan yang sama.</p>
+        </div>
+        <p class="model__sub">Evaluasi pada {{ rek.jumlah_kueri_uji|angka }} anime uji</p>
+        <p class="keterangan">Genre anime uji disembunyikan, jadi model hanya membaca sinopsis dan studionya. Sebuah rekomendasi dihitung relevan kalau kemiripan genrenya (Jaccard) minimal {{ rek.ambang_jaccard|desimal(1) }}.</p>
+        {% set baris = [("Model TF-IDF + cosine + MMR, dipakai", rek.precision_at_5, true), ("Model yang sama tanpa MMR", rek.tanpa_mmr.precision_at_5, false), ("Selalu rekomendasikan anime terpopuler", rek.baseline_populer.precision_at_5, false), ("Rekomendasi acak", rek.baseline_acak.precision_at_5, false)] %}
+        {% set puncak = [rek.precision_at_5, rek.tanpa_mmr.precision_at_5]|max %}
+        <ul class="batang" aria-label="Precision@5">
+          {% for nama, nilai, utama in baris %}
+          <li{% if utama %} class="utama"{% endif %}><span>{{ nama }}</span><span class="batang__nilai">P@5 {{ nilai|desimal(3) }}</span><span class="batang__jalur"><span class="batang__isi" style="width: {{ (nilai / puncak * 100)|round(1) }}%"></span></span></li>
+          {% endfor %}
+        </ul>
+        <table class="tabel">
+          <thead><tr><th></th><th class="kanan">Dengan MMR</th><th class="kanan">Tanpa MMR</th></tr></thead>
+          <tbody>
+            <tr><td>Hit rate@5</td><td class="kanan">{{ rek.hit_rate_at_5|desimal(3) }}</td><td class="kanan">{{ rek.tanpa_mmr.hit_rate_at_5|desimal(3) }}</td></tr>
+            <tr><td>Keragaman daftar (ILD)</td><td class="kanan">{{ rek.keragaman_ild|desimal(3) }}</td><td class="kanan">{{ rek.tanpa_mmr.keragaman_ild|desimal(3) }}</td></tr>
+          </tbody>
+        </table>
+        <p class="keterangan" style="margin-top: 12px">ILD adalah 1 dikurangi rata-rata cosine antarpasangan dalam 5 rekomendasi, makin tinggi makin beragam. MMR menukar sedikit kemiripan genre dengan daftar yang lebih beragam. Rata-rata cosine 5 teratas ke kueri {{ rek.rata_kemiripan_cosine|desimal(3) }}.</p>
+      </article>
+
+      <article class="panel">
+        <h3>Model 2: prediksi skor</h3>
+        <div class="prosa">
+          <p>Memperkirakan skor MyAnimeList dari topik teks (TF-IDF lalu TruncatedSVD 30 komponen), jumlah anggota, jumlah favorit, jumlah episode, tahun, dan tipe. Hasilnya tampil di samping skor asli, termasuk untuk anime yang belum punya skor.</p>
+        </div>
+        <p class="model__sub">Ridge sebagai baseline, Random Forest sebagai model utama</p>
+        <table class="tabel">
+          <thead><tr><th>Model</th><th class="kanan">MAE</th><th class="kanan">RMSE</th><th class="kanan">R²</th><th class="kanan">Akurasi tier</th></tr></thead>
+          <tbody>
+            {% for kode, nama in [("ridge", "Ridge"), ("random_forest", "Random Forest")] %}
+            {% set h = ps.hasil[kode] %}
+            <tr{% if ps.terpilih == kode %} class="terpilih"{% endif %}>
+              <td>{{ nama }}{% if ps.terpilih == kode %}<span class="tanda">dipakai</span>{% endif %}</td>
+              <td class="kanan">{{ h.mae|desimal(3) }}</td><td class="kanan">{{ h.rmse|desimal(3) }}</td>
+              <td class="kanan">{{ h.r2|desimal(3) }}</td><td class="kanan">{{ (h.akurasi_tier * 100)|round|int }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="keterangan" style="margin-top: 12px">Diuji pada {{ ps.data_uji|angka }} anime. Tier: Masterpiece 8,5 ke atas, Must Watch 8,0, Great 7,5, Recommended di bawahnya.</p>
+        {% if ps.fitur_penting %}
+        <p class="model__sub">Fitur paling berpengaruh</p>
+        {% set maks_f = ps.fitur_penting[0].nilai %}
+        <ul class="batang">
+          {% for f in ps.fitur_penting[:6] %}
+          <li{% if loop.first %} class="utama"{% endif %}>
+            <span>{{ f.nama }}</span><span class="batang__nilai">{{ (f.nilai * 100)|round(1)|desimal(1) }}%</span>
+            <span class="batang__jalur"><span class="batang__isi" style="width: {{ (f.nilai / maks_f * 100)|round(1) }}%"></span></span>
+            {% if f.kata %}<span class="batang__kata">{{ f.kata[:4]|join(", ") }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </article>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="data-tahun">{{ stat.per_tahun|tojson }}</script>
+{% endblock %}
+
+{% block skrip %}
+<script src="/static/vendor/chart.umd.min.js" defer></script>
+<script src="/static/js/home.js" defer></script>
+{% endblock %}

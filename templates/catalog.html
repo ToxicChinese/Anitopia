@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import titik %}
+{% block judul %}Katalog anime, Anitopia{% endblock %}
+
+{% block isi %}
+<div class="wadah">
+  <header class="kepala-halaman">
+    <h1 class="judul-bagian">Katalog</h1>
+    <p class="pengantar">Anime dari MyAnimeList, rilis {{ tahun[-1] }} sampai {{ tahun[0] }}. Klik poster untuk melihat detail, anime serupa, dan tempat menonton.</p>
+  </header>
+
+  <div class="tab" role="group" aria-label="Kategori">
+    {% for kode, nama in [("semua", "Semua anime"), ("trending", "Trending hari ini"), ("skor", "Skor tertinggi"), ("disukai", "Paling disukai"), ("ditonton", "Paling ditonton"), ("masanya", "Populer pada masanya")] %}
+    <button class="chip" type="button" data-tab="{{ kode }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ nama }}</button>
+    {% endfor %}
+  </div>
+  <div class="sub-era" id="sub-era" role="group" aria-label="Era" hidden>
+    {% for e in ERA %}
+    <button class="chip" type="button" data-era-pilih="{{ e }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ titik(e) }}{{ e }}</button>
+    {% endfor %}
+  </div>
+
+  <form class="saring" id="saring" role="search" onsubmit="return false">
+    <div class="saring__cari">
+      <label class="label" for="cari">Cari judul atau studio</label>
+      <input class="isian" id="cari" name="q" type="search" autocomplete="off" placeholder="Contoh: Frieren, MAPPA">
+    </div>
+    <div>
+      <label class="label" for="tahun">Tahun rilis</label>
+      <select class="pilih" id="tahun" name="tahun">
+        <option value="">Semua tahun</option>
+        {% for t in tahun %}<option>{{ t }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="label" for="urut">Urutkan</label>
+      <select class="pilih" id="urut" name="urut">
+        <option value="ditonton">Paling ditonton</option>
+        <option value="skor">Skor tertinggi</option>
+        <option value="disukai">Paling disukai</option>
+        <option value="terbaru">Terbaru</option>
+      </select>
+    </div>
+    <button class="tombol tombol--kedua" type="reset" id="atur-ulang">Atur ulang</button>
+    <details class="saring__genre">
+      <summary>Genre <span class="keterangan" id="jumlah-genre"></span></summary>
+      <div class="deret-chip">
+        {% for g in genre %}
+        <label class="chip"><input type="checkbox" name="genre" value="{{ g }}">{{ g }}</label>
+        {% endfor %}
+      </div>
+    </details>
+  </form>
+
+  <div class="ringkasan-hasil">
+    <span id="ringkasan" aria-live="polite">Memuat katalog</span>
+    <span>Disukai = jumlah favorit, ditonton = jumlah anggota di MyAnimeList</span>
+  </div>
+  <div class="kisi" id="kisi" data-muncul-anak></div>
+  <div class="muat"><button class="tombol tombol--kedua" type="button" id="muat-lagi" hidden>Muat lebih banyak</button></div>
+</div>
+{% endblock %}
+
+{% block skrip %}<script src="/static/js/catalog.js" defer></script>{% endblock %}

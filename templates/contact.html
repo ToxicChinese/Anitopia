@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import avatar %}
+{% block judul %}Contact Us, Anitopia{% endblock %}
+
+{% block isi %}
+<div class="wadah">
+  <header class="kepala-halaman">
+    <h1 class="judul-bagian">Contact Us</h1>
+    <p class="pengantar">Anitopia dibuat oleh dua orang untuk {{ MATA_KULIAH }}, {{ UJIAN }}.</p>
+  </header>
+
+  <div class="tim" data-muncul-anak>
+    {% for a in ANGGOTA %}
+    {% set penuh = ada_foto(a.username ~ "-penuh") %}
+    <article class="panel anggota{% if penuh %} anggota--foto{% endif %}">
+      {% if penuh %}<img class="anggota__foto" src="/static/img/founders/{{ a.username }}-penuh.jpg" alt="Foto {{ a.nama or a.username }}" width="720" height="960" loading="lazy">{% endif %}
+      <div class="anggota__isi">
+      <div class="anggota__kepala">
+        {% if not penuh %}{{ avatar(a.username, "besar") }}{% endif %}
+        <div>
+          <h2 class="anggota__nama">{{ a.username }}</h2>
+          <p class="anggota__peran">{{ a.peran }}</p>
+        </div>
+      </div>
+      {% if a.nama or a.nim %}
+      <dl>
+        {% if a.nama %}<dt>Nama</dt><dd>{{ a.nama }}</dd>{% endif %}
+        {% if a.nim %}<dt>NIM</dt><dd>{{ a.nim }}</dd>{% endif %}
+      </dl>
+      {% endif %}
+      <div>
+        <h3>Pembagian tugas</h3>
+        <ul>{% for t in a.tugas %}<li>{{ t }}</li>{% endfor %}</ul>
+      </div>
+      {% if a.github or a.email or a.instagram %}
+      <p class="anggota__tautan">
+        {% if a.email %}<a class="tautan" href="mailto:{{ a.email }}">{{ a.email }}</a>{% endif %}
+        {% if a.github %}<a class="tautan" href="https://github.com/{{ a.github }}" target="_blank" rel="noopener">GitHub @{{ a.github }}</a>{% endif %}
+        {% if a.instagram %}<a class="tautan" href="https://instagram.com/{{ a.instagram }}" target="_blank" rel="noopener">Instagram @{{ a.instagram }}</a>{% endif %}
+      </p>
+      {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="panel info-proyek">
+    <p class="panel__judul">Tentang proyek</p>
+    <div class="prosa">
+      <p>Laporan UAS disusun bersama oleh txc dan skuvis.</p>
+      <p>Website ini memakai FastAPI, Jinja2, CSS, dan JavaScript, model AI dari scikit-learn, serta database PostgreSQL. Data anime berasal dari MyAnimeList lewat Kaggle Anime Dataset 2023 dan Jikan API.</p>
+      <p>Dokumentasi API otomatis tersedia di <a class="tautan" href="/docs">/docs</a>, dan status koneksi database di <a class="tautan" href="/api/health">/api/health</a>.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "_komponen.html" import titik %}
+{% block judul %}Rekomendasi anime, Anitopia{% endblock %}
+
+{% macro ringkas_input(r) -%}
+<span class="input-ringkas">
+  {% if r.favorite_anime %}<span>Favorit: {{ r.favorite_anime }}</span>{% endif %}
+  {% if r.selected_genres %}<span>Genre: {{ r.selected_genres }}</span>{% endif %}
+  {% if r.mood_keywords %}<span>Suasana: {{ r.mood_keywords|truncate(60) }}</span>{% endif %}
+  <span>Era: {{ "Semua" if r.era_preference == "All" else r.era_preference }}</span>
+</span>
+{%- endmacro %}
+
+{% block isi %}
+<div class="wadah">
+  <header class="kepala-halaman">
+    <h1 class="judul-bagian">Rekomendasi</h1>
+    <p class="pengantar">Isi salah satu atau semuanya. Model mencari 5 anime yang paling mirip, lalu input dan hasilnya disimpan ke database.</p>
+  </header>
+
+  {% if pesan %}<p class="pesan{% if pesan_galat %} pesan--galat{% endif %}" role="status">{{ pesan }}</p>{% endif %}
+  {% if galat_db %}
+  <div class="pesan pesan--galat" role="alert">
+    <div><strong>Database belum terhubung.</strong> Rekomendasi tidak bisa disimpan dan riwayat tidak bisa dibaca. Periksa DATABASE_URL di file .env atau di Environment Variables Vercel.<br><span class="keterangan">{{ galat_db }}</span></div>
+  </div>
+  {% endif %}
+
+  <div class="prediksi">
+    <form class="panel formulir" method="post" action="/predict" id="form-prediksi" novalidate>
+      {% if galat %}
+      <div class="pesan pesan--galat" role="alert" id="galat-form">
+        <ul>{% for g in galat %}<li>{{ g }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+
+      <div class="bidang">
+        <label class="label" for="nama">Nama</label>
+        <input class="isian" id="nama" name="nama" maxlength="100" required autocomplete="name" value="{{ form.nama or '' }}">
+      </div>
+
+      <div class="bidang">
+        <label class="label" for="favorit">Anime favorit <small>opsional, maksimal 3</small></label>
+        <input class="isian" id="favorit" name="favorit" list="saran-judul" autocomplete="off" value="{{ form.favorit or '' }}" aria-describedby="bantuan-favorit">
+        <datalist id="saran-judul"></datalist>
+        <p class="bantuan" id="bantuan-favorit">Pisahkan dengan koma. Ketik 2 huruf atau lebih, lalu pilih dari saran</p>
+      </div>
+
+      <fieldset class="bidang" style="border: 0; padding: 0; margin-inline: 0">
+        <legend class="label">Genre <small>opsional, maksimal {{ maks_genre }}</small></legend>
+        <div class="deret-chip" id="pilih-genre" data-maks="{{ maks_genre }}">
+          {% for g in genre %}
+          <label class="chip"><input type="checkbox" name="genre" value="{{ g }}"{% if g in form.genre %} checked{% endif %}>{{ g }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="bidang">
+        <label class="label" for="suasana">Kata kunci suasana <small>opsional</small></label>
+        <textarea class="isian" id="suasana" name="suasana" maxlength="300" aria-describedby="bantuan-suasana">{{ form.suasana or '' }}</textarea>
+        <p class="bantuan" id="bantuan-suasana">Tulis dalam bahasa Inggris, karena sinopsis di dataset berbahasa Inggris</p>
+        <div class="contoh" aria-label="Contoh kata kunci">
+          {% for c in ["time travel", "found family", "revenge", "school club", "space war", "cooking"] %}
+          <button type="button" data-contoh="{{ c }}">{{ c }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <fieldset class="bidang" style="border: 0; padding: 0; margin-inline: 0">
+        <legend class="label">Era</legend>
+        <div class="pilihan-era">
+          <label class="chip"><input type="radio" name="era" value="All"{% if form.era == "All" %} checked{% endif %}>Semua</label>
+          {% for e in ERA %}
+          <label class="chip"><input type="radio" name="era" value="{{ e }}"{% if form.era == e %} checked{% endif %}>{{ titik(e) }}{{ e }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <button class="tombol tombol--utama" type="submit">Cari 5 rekomendasi</button>
+    </form>
+
+    <section id="hasil" aria-labelledby="judul-hasil">
+      {% if hasil %}
+      <div class="hasil__kepala">
+        <h2 class="judul-kecil" id="judul-hasil">Untuk {{ hasil.user_name }}</h2>
+        <span class="keterangan">Riwayat #{{ hasil.id }}, {{ hasil.created_at|waktu }}</span>
+      </div>
+      <p class="hasil__input">
+        {% if hasil.favorite_anime %}<span>Favorit <b>{{ hasil.favorite_anime }}</b></span>{% endif %}
+        {% if hasil.selected_genres %}<span>Genre <b>{{ hasil.selected_genres }}</b></span>{% endif %}
+        {% if hasil.mood_keywords %}<span>Suasana <b>{{ hasil.mood_keywords }}</b></span>{% endif %}
+        <span>Era <b>{{ "Semua" if hasil.era_preference == "All" else hasil.era_preference }}</b></span>
+      </p>
+      <ol class="daftar-hasil" data-muncul-anak>
+        {% for a in hasil.recommendations_json %}
+        <li class="butir">
+          <span class="poster">{% if a.poster %}<img src="{{ a.poster }}" alt="" width="225" height="320" loading="lazy" onerror="this.remove()">{% endif %}</span>
+          <div>
+            <h3 class="butir__judul"><button type="button" data-id="{{ a.id }}">{{ a.judul }}</button></h3>
+            {% if a.judul_en and a.judul_en != a.judul %}<p class="butir__en">{{ a.judul_en }}</p>{% endif %}
+            <p class="butir__meta">
+              <span>{{ titik(a.era) }}{{ a.tahun }}</span>
+              <span>{{ a.tipe }}{% if a.episode %}, {{ a.episode }} episode{% endif %}</span>
+              <span>Skor MAL <b>{{ a.skor|desimal }}</b></span>
+              <span>Perkiraan AI <b>{{ a.skor_ai|desimal }}</b> {{ a.tier_ai }}</span>
+            </p>
+            <div class="cocok">
+              <span class="cocok__jalur" role="img" aria-label="Kecocokan {{ a.cocok }} persen"><span class="cocok__isi" style="width: {{ a.cocok }}%"></span></span>
+              <span class="cocok__angka">Cocok {{ a.cocok }}%</span>
+            </div>
+            {% if a.alasan %}
+            <ul class="alasan">{% for label, isi in a.alasan %}<li>{{ label }}: <b>{{ isi }}</b></li>{% endfor %}</ul>
+            {% endif %}
+            <p class="tonton"><span>Cari tontonan</span>
+              {% for nama, url in tautan_tonton(a) %}<a class="tautan" href="{{ url }}" target="_blank" rel="noopener">{{ nama }}</a>{% endfor %}
+            </p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="panel kosong">
+        <h2 class="judul-kecil" id="judul-hasil">Hasil rekomendasi muncul di sini</h2>
+        <p>Begini cara model mencarinya:</p>
+        <ol>
+          <li>Anime favorit, genre, dan kata kunci digabung menjadi satu vektor TF-IDF</li>
+          <li>Vektor itu dibandingkan dengan setiap anime di katalog memakai cosine similarity</li>
+          <li>Dari 30 anime teratas, 5 dipilih dengan MMR supaya tidak mirip satu sama lain, satu judul per waralaba</li>
+          <li>Input dan hasilnya disimpan sebagai riwayat di bawah</li>
+        </ol>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="riwayat" id="riwayat" aria-labelledby="judul-riwayat">
+    <header class="bagian__kepala" style="margin-bottom: 16px">
+      <h2 class="judul-bagian" id="judul-riwayat">Riwayat rekomendasi</h2>
+      <p class="keterangan">{{ riwayat|length }} data tersimpan di tabel recommendation_history, urut dari yang terbaru. Tombol Hapus hanya muncul di riwayat yang kamu buat dari browser ini.</p>
+    </header>
+    {% if riwayat %}
+    <div class="gulir-x">
+      <table class="tabel">
+        <thead>
+          <tr><th>ID</th><th>Waktu</th><th>Nama</th><th>Input</th><th>Rekomendasi teratas</th><th class="kanan">Cocok</th><th class="kanan">Perkiraan AI</th><th class="kanan"><span class="sr">Aksi</span></th></tr>
+        </thead>
+        <tbody>
+          {% for r in riwayat %}
+          <tr{% if hasil and hasil.id == r.id %} class="aktif"{% endif %}>
+            <td data-label="ID">#{{ r.id }}</td>
+            <td data-label="Waktu" style="white-space: nowrap">{{ r.created_at|waktu }}</td>
+            <td data-label="Nama">{{ r.user_name }}</td>
+            <td>{{ ringkas_input(r) }}</td>
+            <td><span class="riwayat__judul">{% if r.top_anime_image %}<img src="{{ r.top_anime_image }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}{{ r.top_anime_title }}</span></td>
+            <td class="kanan" data-label="Cocok">{{ r.match_score|round|int }}%</td>
+            <td class="kanan" data-label="Perkiraan AI">{{ r.predicted_score|desimal }} <span class="keterangan">{{ r.predicted_tier }}</span></td>
+            <td>
+              <div class="riwayat__aksi">
+                <a class="tombol tombol--kedua tombol--kecil" href="/predict?hasil={{ r.id }}#hasil" aria-label="Lihat 5 rekomendasi riwayat #{{ r.id }}">Lihat</a>
+                {% if pemilik and r.owner_token == pemilik %}
+                <form method="post" action="/predict/hapus/{{ r.id }}" data-hapus="{{ r.id }}" data-nama="{{ r.user_name }}">
+                  <button class="tombol tombol--kedua tombol--kecil" type="submit" aria-label="Hapus riwayat #{{ r.id }}">Hapus</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif not galat_db %}
+    <div class="panel kosong"><p>Belum ada riwayat. Isi formulir di atas untuk membuat yang pertama.</p></div>
+    {% endif %}
+  </section>
+</div>
+
+<dialog class="modal" id="konfirmasi-hapus" style="width: min(100% - 32px, 440px)" aria-labelledby="judul-hapus">
+  <form method="dialog" style="padding: 28px; display: grid; gap: 12px">
+    <h2 class="judul-kecil" id="judul-hapus">Hapus riwayat ini?</h2>
+    <p id="teks-hapus" style="color: var(--tinta-2)"></p>
+    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px">
+      <button class="tombol tombol--kedua" value="batal">Batal</button>
+      <button class="tombol tombol--bahaya" value="hapus">Hapus</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block skrip %}<script src="/static/js/predict.js" defer></script>{% endblock %}
